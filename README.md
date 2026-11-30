@@ -40,8 +40,8 @@ scripts/
   test_check_privacy.py  self-tests for check_privacy.py
   test_support_page.py  content test of the shipped support page (its only email is
                        privacy-policy.json contactEmail) and of the landing and privacy pages' support links
-  fixtures/privacy-facts.json  copy of the app's v1.0 facts, the local default
-  fixtures/privacy-facts-v2-camera.json  schema 2 facts with the camera, for the self-tests
+  fixtures/privacy-facts.json  copy of the app's 0.11.0 facts (schema 2, camera), the local default
+  fixtures/privacy-facts-v1-no-camera.json  the earlier schema 1 facts without the camera, for the self-tests
   preview.sh           local preview under /cubentia-site/
 .github/workflows/
   pages.yml            check, then deploy to GitHub Pages
@@ -62,7 +62,7 @@ It runs the checkers' self-tests, then `scripts/check_site.py site`, then `scrip
 
 `PRIVACY_BASE` names the git revision the privacy check compares the policy with (see [Changing the policy](#changing-the-policy)); it must be set on CI and is optional locally.
 
-`PRIVACY_FACTS` names the app's `docs/privacy-facts.json`. On CI (`GITHUB_ACTIONS=true`) it must be set and the file must exist. Locally, when it is unset, `check.sh` uses `scripts/fixtures/privacy-facts.json` (a copy of the app's v1.0 file) and says so, so no network is needed. To check against a local app checkout:
+`PRIVACY_FACTS` names the app's `docs/privacy-facts.json`. On CI (`GITHUB_ACTIONS=true`) it must be set and the file must exist. Locally, when it is unset, `check.sh` uses `scripts/fixtures/privacy-facts.json` (a copy of the app's 0.11.0 file) and says so, so no network is needed. To check against a local app checkout:
 
 ```sh
 PRIVACY_FACTS=../RubikXplorer/docs/privacy-facts.json bash scripts/check.sh
@@ -97,7 +97,7 @@ PRIVACY_BASE=main bash scripts/check.sh
 
 To change the publisher, the Play developer name or the contact, edit the marker on the page and the matching field (`publisher`, `playDeveloper` or `contactEmail`) in `privacy-policy.json` by hand, then follow the steps above. `--update` rewrites only `effectiveDate` and `textSha256`.
 
-When the app's facts change, the daily scheduled run fails until the page states the new facts (and gets a new date). Copy the app's new `docs/privacy-facts.json` over `scripts/fixtures/privacy-facts.json` and update `test_fixture_is_the_app_v1_file` in the same change, or the self-tests fail against the old fixture.
+When the app's facts change, the daily scheduled run fails until the page states the new facts (and gets a new date). Copy the app's new `docs/privacy-facts.json` over `scripts/fixtures/privacy-facts.json` and update `test_fixture_is_the_app_0_11_0_file` in the same change, or the self-tests fail against the old fixture.
 
 GitHub disables scheduled workflows in a public repository after 60 days without repository activity, and emails the failure of a scheduled run only to the user who last changed the `cron` line. If the Actions tab shows the Pages workflow as disabled, re-enable it there. Pull requests and pushes run the same facts check, so drift is also caught on the next change.
 

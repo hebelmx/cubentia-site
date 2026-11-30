@@ -1,7 +1,7 @@
 """Self-tests for check_privacy.py: one case per row of the Story 13.4 edge-case matrix.
 
-Each case copies the shipped page, the policy record and the v1.0 facts fixture into a
-temporary directory, changes one thing and asserts pass or fail. No network is used.
+Each case copies the shipped page, the policy record and the app's facts fixture (0.11.0,
+schema 2, with the camera) into a temporary directory, changes one thing and asserts pass or fail. No network is used.
 
 Run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
 """
@@ -27,7 +27,7 @@ PAGE = os.path.join(ROOT, "site", "privacy", "index.html")
 STYLES = os.path.join(ROOT, "site", "styles.css")
 RECORD = os.path.join(ROOT, "privacy-policy.json")
 FIXTURE = os.path.join(HERE, "fixtures", "privacy-facts.json")
-CAMERA_FIXTURE = os.path.join(HERE, "fixtures", "privacy-facts-v2-camera.json")
+NO_CAMERA_FIXTURE = os.path.join(HERE, "fixtures", "privacy-facts-v1-no-camera.json")
 CAMERA_PERMISSION = "android.permission.CAMERA"
 CAMERA_TEXT = ("Cubentia uses the camera to read your cube's colors. It reads them on this "
                "device. Nothing is saved or sent.")
@@ -41,7 +41,15 @@ NO_PERMISSION_TEXT = ("The app asks for no runtime permission. It does not use t
 NO_PERMISSION = ('<li data-fact="runtimePermissions" data-value="[]">The app asks for no runtime '
                  'permission. It does not use the camera, microphone, location, contacts or '
                  'your files.</li>')
-DATE_MARKER = '<time data-policy="effective-date" datetime="2026-11-25">25 November 2026</time>'
+# The camera statements as the shipped page (app 0.11.0, schema 2) states them.
+CAMERA_STATEMENTS = ('<li data-fact="runtimePermissions" data-value="[&quot;android.permission.CAMERA'
+                     '&quot;]">The app asks for one runtime permission: the camera, and only when you '
+                     'choose to scan your cube. If you say no, everything except scanning still works. '
+                     'It does not use the microphone, location, contacts or your files.</li>\n      '
+                     '<li data-fact="cameraFramesLeaveDevice" data-value="false">Cubentia uses the camera '
+                     "to read your cube's colors. It reads them on this device. Nothing is saved or "
+                     'sent.</li>')
+DATE_MARKER = '<time data-policy="effective-date" datetime="2026-11-30">30 November 2026</time>'
 CONTACT = ('<a data-policy="contact" href="mailto:exxerpro@exxerpro.com">'
            'exxerpro@exxerpro.com</a>')
 INTERNET = '<li data-fact="internetPermission" data-value="false">'
@@ -117,18 +125,20 @@ class MatchingPage(PrivacyCase):
     def test_copied_inputs_pass(self) -> None:
         self.assertPasses()
 
-    def test_fixture_is_the_app_v1_file(self) -> None:
+    def test_fixture_is_the_app_0_11_0_file(self) -> None:
         self.assertEqual(self.facts, {
-            "schemaVersion": 1, "applicationId": "com.exxerpro.cubentia",
-            "internetPermission": False, "backupAllowed": False, "runtimePermissions": [],
+            "schemaVersion": 2, "applicationId": "com.exxerpro.cubentia",
+            "internetPermission": False, "backupAllowed": False,
+            "runtimePermissions": [CAMERA_PERMISSION],
             "denylistedSdks": [], "account": False, "ads": False, "analytics": False,
-            "crashReporting": False, "dataLeavesDevice": False, "storage": "app-private"})
+            "crashReporting": False, "dataLeavesDevice": False,
+            "cameraFramesLeaveDevice": False, "storage": "app-private"})
 
     def test_record_holds_the_po_values(self) -> None:
         self.assertEqual(self.record["publisher"], "Exxerpro Solutions, S.A. de C.V.")
         self.assertEqual(self.record["playDeveloper"], "Abel Briones")
         self.assertEqual(self.record["contactEmail"], "exxerpro@exxerpro.com")
-        self.assertEqual(self.record["effectiveDate"], "2026-11-25")
+        self.assertEqual(self.record["effectiveDate"], "2026-11-30")
 
     def test_cli_ok_and_failure(self) -> None:
         self.write()
@@ -159,11 +169,10 @@ class Facts(PrivacyCase):
         self.assertIn("'false'", line)
 
     def test_list_value_differs(self) -> None:
-        # Schema 2 with the camera fact, so only the runtimePermissions value differs.
+        # A page without the camera against the camera facts: the runtimePermissions values differ.
+        page = self.page_with(CAMERA_STATEMENTS, NO_PERMISSION)
         self.assertFails("fact 'runtimePermissions'", '\'["android.permission.CAMERA"]\'',
-                         facts={**self.facts, "schemaVersion": 2,
-                                "runtimePermissions": ["android.permission.CAMERA"],
-                                "cameraFramesLeaveDevice": False})
+                         page=page, record=self.dated(page))
 
     def test_extra_fact_on_page(self) -> None:
         page = self.page_with("</ul>", '<li data-fact="location" data-value="false">No location.</li></ul>')
@@ -225,19 +234,19 @@ class Markers(PrivacyCase):
         self.assertFails("contact marker reads 'exxerpro@exxerpro.com'", record=record)
 
     def test_effective_date_missing(self) -> None:
-        page = self.page_with(DATE_MARKER, "25 November 2026")
+        page = self.page_with(DATE_MARKER, "30 November 2026")
         self.assertFails("missing effective date marker", page=page)
 
     def test_effective_date_not_time(self) -> None:
-        page = self.page_with(DATE_MARKER, '<span data-policy="effective-date">25 November 2026</span>')
+        page = self.page_with(DATE_MARKER, '<span data-policy="effective-date">30 November 2026</span>')
         self.assertFails("must be a <time", page=page)
 
     def test_effective_date_bad_format(self) -> None:
-        page = self.page_with('datetime="2026-11-25"', 'datetime="13/11/2026"')
+        page = self.page_with('datetime="2026-11-30"', 'datetime="13/11/2026"')
         self.assertFails("invalid datetime '13/11/2026'", page=page)
 
     def test_effective_date_impossible(self) -> None:
-        page = self.page_with('datetime="2026-11-25"', 'datetime="2026-02-30"')
+        page = self.page_with('datetime="2026-11-30"', 'datetime="2026-02-30"')
         self.assertFails("invalid datetime '2026-02-30'", page=page)
 
 
@@ -290,14 +299,14 @@ class Record(PrivacyCase):
         self.assertFails("policy text changed without a new effective date", page=page)
 
     def test_effective_date_text_must_match_datetime(self) -> None:
-        page = self.page_with(DATE_MARKER, DATE_MARKER.replace('datetime="2026-11-25"',
+        page = self.page_with(DATE_MARKER, DATE_MARKER.replace('datetime="2026-11-30"',
                                                                'datetime="2026-11-21"'))
-        self.assertFails("effective date marker reads '25 November 2026'", page=page)
+        self.assertFails("effective date marker reads '30 November 2026'", page=page)
 
     def test_non_ascii_list_fact_matches(self) -> None:
-        facts = {**self.facts, "runtimePermissions": ["permiso.cámara"]}
-        page = self.page_with('data-fact="runtimePermissions" data-value="[]"',
-                              'data-fact="runtimePermissions" data-value="[&quot;permiso.cámara&quot;]"')
+        facts = {**json.loads(read(NO_CAMERA_FIXTURE)), "runtimePermissions": ["permiso.cámara"]}
+        page = self.page_with(CAMERA_STATEMENTS, NO_PERMISSION.replace(
+            'data-value="[]"', 'data-value="[&quot;permiso.cámara&quot;]"'))
         self.write(page=page, facts=facts)
         # The values match; the only complaint is that this value has no approved wording yet.
         problems = [p for p in self.problems() if "runtimePermissions" in p]
@@ -305,12 +314,12 @@ class Record(PrivacyCase):
         self.assertIn("has no approved wording yet", problems[0])
 
     def test_new_date_not_recorded(self) -> None:
-        page = self.page_with('datetime="2026-11-25">25 November 2026', 'datetime="2026-12-01">1 December 2026')
+        page = self.page_with('datetime="2026-11-30">30 November 2026', 'datetime="2026-12-01">1 December 2026')
         self.assertFails("is not recorded", "--update", page=page)
 
     def test_date_earlier_than_record(self) -> None:
-        page = self.page_with('datetime="2026-11-25">25 November 2026', 'datetime="2026-11-01">1 November 2026')
-        self.assertFails("earlier than the recorded 2026-11-25", page=page)
+        page = self.page_with('datetime="2026-11-30">30 November 2026', 'datetime="2026-11-01">1 November 2026')
+        self.assertFails("earlier than the recorded 2026-11-30", page=page)
 
     def test_record_missing(self) -> None:
         self.assertFails("policy record not found", record=False)
@@ -716,8 +725,9 @@ class BadFacts(PrivacyCase):
 
     def test_schema_version_two(self) -> None:
         # Schema 2 is supported, but only with the camera permission and fact (see CameraFacts).
+        facts = {k: v for k, v in self.facts.items() if k != "cameraFramesLeaveDevice"}
         self.assertFails("schemaVersion 2 requires runtimePermissions to contain",
-                         facts={**self.facts, "schemaVersion": 2})
+                         facts={**facts, "runtimePermissions": []})
 
     def test_schema_version_three(self) -> None:
         self.assertFails("unsupported schemaVersion 3", facts={**self.facts, "schemaVersion": 3})
@@ -737,7 +747,10 @@ class CameraFacts(PrivacyCase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.camera_facts = json.loads(read(CAMERA_FIXTURE))
+        # The shipped facts are the app's 0.11.0 file (schema 2, camera); the no-camera fixture
+        # is the earlier schema 1 file, kept so a camera-free release still passes.
+        self.camera_facts = self.facts
+        self.no_camera_facts = json.loads(read(NO_CAMERA_FIXTURE))
 
     def camera_page(self, camera_sentence: str | None = CAMERA_TEXT,
                     permission_sentence: str = CAMERA_PERMISSION_TEXT) -> str:
@@ -746,16 +759,21 @@ class CameraFacts(PrivacyCase):
         if camera_sentence is not None:
             new += (f'\n      <li data-fact="cameraFramesLeaveDevice" data-value="false">'
                     f'{camera_sentence}</li>')
-        return self.page_with(NO_PERMISSION, new)
+        return self.page_with(CAMERA_STATEMENTS, new)
+
+    def test_shipped_page_states_both_camera_sentences(self) -> None:
+        self.assertIn(CAMERA_STATEMENTS, self.page)
+        self.assertNotIn(NO_PERMISSION, self.page)
 
     def test_fixture_is_schema_2_with_camera(self) -> None:
         self.assertEqual(self.camera_facts, {
-            **self.facts, "schemaVersion": 2, "runtimePermissions": [CAMERA_PERMISSION],
+            **self.no_camera_facts, "schemaVersion": 2, "runtimePermissions": [CAMERA_PERMISSION],
             "cameraFramesLeaveDevice": False})
 
     def test_schema_1_without_camera_still_passes(self) -> None:
-        self.assertEqual(self.facts["schemaVersion"], 1)
-        self.assertPasses()
+        self.assertEqual(self.no_camera_facts["schemaVersion"], 1)
+        page = self.page_with(CAMERA_STATEMENTS, NO_PERMISSION)
+        self.assertPasses(page=page, record=self.dated(page), facts=self.no_camera_facts)
 
     def test_schema_2_with_camera_and_sentence_passes(self) -> None:
         page = self.camera_page()
@@ -814,12 +832,12 @@ class CameraFacts(PrivacyCase):
 
     def test_camera_fact_without_camera_on_schema_1_fails(self) -> None:
         self.assertFails("may only be present when",
-                         facts={**self.facts, "cameraFramesLeaveDevice": False})
+                         facts={**self.no_camera_facts, "cameraFramesLeaveDevice": False})
 
 
 class Update(PrivacyCase):
     def test_later_date_rewrites_the_record(self) -> None:
-        page = self.page_with('datetime="2026-11-25">25 November 2026', 'datetime="2026-12-01">1 December 2026')
+        page = self.page_with('datetime="2026-11-30">30 November 2026', 'datetime="2026-12-01">1 December 2026')
         page = page.replace(CHANGES_TEXT, "When this policy changes, this page shows a new date.")
         self.write(page=page)
         ok, messages = update_record(self.page_path, self.record_path)
@@ -850,7 +868,7 @@ class Update(PrivacyCase):
                 "--record", self.record_path]
         refused = subprocess.run(args, capture_output=True, text=True)
         self.assertEqual(refused.returncode, 1)
-        self.write(page=self.page_with('datetime="2026-11-25">25 November 2026', 'datetime="2026-12-01">1 December 2026'))
+        self.write(page=self.page_with('datetime="2026-11-30">30 November 2026', 'datetime="2026-12-01">1 December 2026'))
         updated = subprocess.run(args, capture_output=True, text=True)
         self.assertEqual(updated.returncode, 0, updated.stdout + updated.stderr)
 
@@ -894,7 +912,7 @@ class PreviousRevision(unittest.TestCase):
     """
 
     NEW_DATE = 'datetime="2026-12-01">1 December 2026'
-    OLD_DATE = 'datetime="2026-11-25">25 November 2026'
+    OLD_DATE = 'datetime="2026-11-30">30 November 2026'
 
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()

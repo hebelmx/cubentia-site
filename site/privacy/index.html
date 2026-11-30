@@ -36,12 +36,14 @@
     </ul>
 
     <h2>Camera</h2>
+    <p>Camera features start with version 0.11.0 of the app. Earlier versions do not use the camera.</p>
     <p>You can scan your cube with the camera instead of entering its colors by hand.</p>
     <ul>
       <li data-fact="runtimePermissions" data-value="[&quot;android.permission.CAMERA&quot;]">The app asks for one runtime permission: the camera, and only when you choose to scan your cube. If you say no, everything except scanning still works. It does not use the microphone, location, contacts or your files.</li>
       <li data-fact="cameraFramesLeaveDevice" data-value="false">Cubentia uses the camera to read your cube's colors. It reads them on this device. Nothing is saved or sent.</li>
     </ul>
-    <p>During a scan, Cubentia reads the cube’s colors on your device and discards each camera image after processing. It never stores camera images, and it does not collect or share images or scan data.</p>
+    <p>During a scan, Cubentia processes each camera image in memory on your device, reads the cube’s colors, and discards the image. It never stores camera images, and it does not collect or share images or scan data.</p>
+    <p>Every scan feature has a manual alternative: you can enter your cube’s colors by hand instead of scanning, and you can choose a Stage yourself instead of scanning your cube to find where to start.</p>
 
     <h2>Your progress</h2>
     <p data-fact="storage" data-value="app-private">Your progress is stored only on your device, in storage that only the app can read. Uninstalling the app removes it.</p>

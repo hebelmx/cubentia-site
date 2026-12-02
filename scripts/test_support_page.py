@@ -23,7 +23,7 @@ SUPPORT = os.path.join(ROOT, "site", "support", "index.html")
 LANDING = os.path.join(ROOT, "site", "index.html")
 PRIVACY = os.path.join(ROOT, "site", "privacy", "index.html")
 RECORD = os.path.join(ROOT, "privacy-policy.json")
-ISSUES_URL = "https://github.com/hebelmx/RubikXplorer/issues"
+ISSUES_URL = "https://github.com/hebelmx/Cubentia/issues"
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 
 REPORT_ITEMS = (

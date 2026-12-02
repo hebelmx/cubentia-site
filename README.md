@@ -65,7 +65,7 @@ It runs the checkers' self-tests, then `scripts/check_site.py site`, then `scrip
 `PRIVACY_FACTS` names the app's `docs/privacy-facts.json`. On CI (`GITHUB_ACTIONS=true`) it must be set and the file must exist. Locally, when it is unset, `check.sh` uses `scripts/fixtures/privacy-facts.json` (a copy of the app's 0.11.0 file) and says so, so no network is needed. To check against a local app checkout:
 
 ```sh
-PRIVACY_FACTS=../RubikXplorer/docs/privacy-facts.json bash scripts/check.sh
+PRIVACY_FACTS=../Cubentia/docs/privacy-facts.json bash scripts/check.sh
 ```
 
 ## Privacy facts check

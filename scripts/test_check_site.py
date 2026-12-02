@@ -29,7 +29,7 @@ INDEX = """<!doctype html>
   <a href="#main">Skip to content</a>
   <main id="main">
     <h1>Cubentia</h1>
-    <p><a href="https://github.com/hebelmx/RubikXplorer">Source</a></p>
+    <p><a href="https://github.com/hebelmx/Cubentia">Source</a></p>
     {body}
   </main>
 </body>
@@ -457,10 +457,10 @@ class RubikText(SiteCase):
         self.assertFails(self.build(body="<p>see x.com/</p><p>Rubik cube</p>"), "Rubik")
 
     def test_rubik_in_href_passes(self) -> None:
-        self.assertPasses(self.build(body='<a href="https://github.com/hebelmx/RubikXplorer/issues">Issues</a>'))
+        self.assertPasses(self.build(body='<a href="https://github.com/hebelmx/Cubentia/issues">Issues</a>'))
 
     def test_rubik_in_url_text_passes(self) -> None:
-        self.assertPasses(self.build(body="<p>https://github.com/hebelmx/RubikXplorer</p>"))
+        self.assertPasses(self.build(body="<p>https://github.com/hebelmx/Cubentia</p>"))
 
 
 class GeneratedText(SiteCase):

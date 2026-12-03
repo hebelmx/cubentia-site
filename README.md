@@ -25,6 +25,7 @@ The site is plain static HTML and one CSS file. It has no JavaScript, no cookies
 ```text
 site/                  published as-is
   index.html           landing page
+  screenshots/         app screenshots for the landing page, scaled down from the app's docs/store/screenshots
   privacy/index.html   privacy policy (statements checked against the app's privacy facts)
   support/index.html   support page: the contact email for help and problem reports (the same
                        address as privacy-policy.json contactEmail; test_support_page.py checks it)
